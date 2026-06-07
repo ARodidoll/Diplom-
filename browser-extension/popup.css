@@ -1,0 +1,87 @@
+﻿body {
+  width: 300px;
+  background:
+    radial-gradient(480px 260px at 100% -30%, rgba(var(--accent-rgb), 0.2), transparent 70%),
+    var(--bg);
+}
+
+.pop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.pop-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.pop-head .logo-slot {
+  width: 44px;
+  height: 44px;
+}
+
+.pop-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pop-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.pop-primary {
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pop-primary:hover {
+  background: var(--accent-hover);
+}
+
+.pop-secondary {
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pop-secondary:hover {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: var(--text);
+}
+
+.pop-foot {
+  margin-top: 4px;
+  text-align: center;
+}
+
+.pop-link {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pop-link:hover {
+  color: var(--accent);
+}
+
+.hidden {
+  display: none !important;
+}

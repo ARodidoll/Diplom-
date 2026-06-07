@@ -1,0 +1,19 @@
+{
+  "name": "browser-extension",
+  "version": "1.0.0",
+  "description": "MVP browser extension for your Diplom platform.",
+  "main": "background.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "dependencies": {
+    "sharp": "^0.34.5"
+  }
+}

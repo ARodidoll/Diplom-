@@ -1,0 +1,7 @@
+ALTER TABLE projects
+    ADD COLUMN IF NOT EXISTS language VARCHAR(50),
+    ADD COLUMN IF NOT EXISTS project_type VARCHAR(50),
+    ADD COLUMN IF NOT EXISTS detected_port INTEGER,
+    ADD COLUMN IF NOT EXISTS has_dockerfile BOOLEAN,
+    ADD COLUMN IF NOT EXISTS analysis_completed_at TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS dockerfile_pr_url TEXT;

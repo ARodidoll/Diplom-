@@ -1,0 +1,96 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* ── Dark (default, matches Deploify dashboard) ── */
+html[data-theme="dark"] {
+  --accent-rgb: 139, 92, 246;
+  --accent: #8b5cf6;
+  --accent-hover: #a78bfa;
+  --accent-soft: rgba(139, 92, 246, 0.16);
+  --bg: #0b0b0d;
+  --bg-elevated: #121216;
+  --bg-muted: #18181f;
+  --border: #25252d;
+  --text: #f3f3f5;
+  --text-soft: #c8c8d0;
+  --text-muted: #8e8e99;
+  --success: #34d399;
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --log-bg: #09090c;
+}
+
+/* ── Light (matches :root.light on web app) ── */
+html[data-theme="light"] {
+  --accent-rgb: 139, 92, 246;
+  --accent: #8b5cf6;
+  --accent-hover: #7c3aed;
+  --accent-soft: rgba(139, 92, 246, 0.12);
+  --bg: #f8f9fc;
+  --bg-elevated: #ffffff;
+  --bg-muted: #f1f2f6;
+  --border: #e4e6ee;
+  --text: #111114;
+  --text-soft: #35353e;
+  --text-muted: #73737e;
+  --success: #059669;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --log-bg: #f4f5f8;
+}
+
+html {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* 2.png on dark theme, 1.png on light theme */
+.logo-slot {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.logo-slot .brand-logo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.brand-logo--light {
+  display: none;
+}
+
+html[data-theme="light"] .brand-logo--dark {
+  display: none !important;
+}
+
+html[data-theme="light"] .brand-logo--light {
+  display: block !important;
+}
+
+html[data-theme="dark"] .brand-logo--light {
+  display: none !important;
+}
+
+input,
+select {
+  font-family: inherit;
+}

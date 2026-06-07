@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png" />
+    <title>Deploify</title>
+    <script src="ext-theme.js"></script>
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="pop">
+      <header class="pop-head">
+        <div class="logo-slot">
+          <img src="2.png" alt="" class="brand-logo brand-logo--dark" />
+          <img src="1.png" alt="" class="brand-logo brand-logo--light" />
+        </div>
+        <div>
+          <div class="pop-title">Deploify</div>
+          <div id="statusLine" class="pop-sub">…</div>
+        </div>
+      </header>
+
+      <button type="button" id="openPanelBtn" class="pop-primary">Open control panel</button>
+      <button type="button" id="openDashBtn" class="pop-secondary">Open dashboard</button>
+      <button type="button" id="loginBtn" class="pop-secondary hidden">Sign in with GitHub</button>
+
+      <footer class="pop-foot">
+        <button type="button" id="settingsBtn" class="pop-link">Settings</button>
+      </footer>
+    </main>
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>

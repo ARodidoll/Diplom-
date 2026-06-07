@@ -1,0 +1,3 @@
+ALTER TABLE projects
+  DROP COLUMN IF EXISTS tags,
+  DROP COLUMN IF EXISTS environment;

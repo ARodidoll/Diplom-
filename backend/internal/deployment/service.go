@@ -279,30 +279,47 @@ func (s *Service) Deploy(ctx context.Context, userID, projectID string) (DeployR
 		return DeployResult{}, err
 	}
 
-	projectFolder := strings.ToLower(strings.ReplaceAll(p.RepoName, " ", "-"))
-	gitopsResult, err := s.gitops.Apply(dctx, projectFolder, manifests.Files, "chore: deploy "+p.RepoName+" manifests")
-	if err != nil {
-		return DeployResult{}, err
+	// In mock mode the app is not actually deployed anywhere; clear the URL
+	// so the frontend does not show an unreachable "Open" link.
+	if s.deployMock {
+		manifests.URL = ""
 	}
 
-	appName := "app-" + strings.ToLower(strings.ReplaceAll(p.ID, "-", ""))
-	if err := s.argocd.CreateApplication(dctx, argocd.AppSpec{
-		Name:      appName,
-		RepoURL:   s.gitops.RemoteURL,
-		Path:      projectFolder,
-		Namespace: manifests.Namespace,
-	}); err != nil {
-		if !s.argocd.Mock {
+	projectFolder := strings.ToLower(strings.ReplaceAll(p.RepoName, " ", "-"))
+
+	mockCommit := fmt.Sprintf("mock-%d", time.Now().Unix())
+	var commitHash string
+
+	if s.deployMock {
+		// In mock mode skip all external GitOps / ArgoCD operations.
+		commitHash = mockCommit
+	} else {
+		gitopsResult, err := s.gitops.Apply(dctx, projectFolder, manifests.Files, "chore: deploy "+p.RepoName+" manifests")
+		if err != nil {
 			return DeployResult{}, err
+		}
+		commitHash = gitopsResult.CommitHash
+
+		appName := "app-" + strings.ToLower(strings.ReplaceAll(p.ID, "-", ""))
+		if err := s.argocd.CreateApplication(dctx, argocd.AppSpec{
+			Name:      appName,
+			RepoURL:   s.gitops.RemoteURL,
+			Path:      projectFolder,
+			Namespace: manifests.Namespace,
+		}); err != nil {
+			if !s.argocd.Mock {
+				return DeployResult{}, err
+			}
 		}
 	}
 
+	appName := "app-" + strings.ToLower(strings.ReplaceAll(p.ID, "-", ""))
 	img := image
 	ns := manifests.Namespace
 	url := manifests.URL
 	health := "deploying"
 	status := "deploying"
-	commit := gitopsResult.CommitHash
+	commit := commitHash
 	argo := appName
 	if s.release != nil {
 		versionInfo = s.release.Build(commit)
@@ -324,7 +341,7 @@ func (s *Service) Deploy(ctx context.Context, userID, projectID string) (DeployR
 		return DeployResult{}, err
 	}
 
-	if s.argocd.Mock {
+	if s.deployMock || s.argocd.Mock {
 		now := time.Now()
 		h := "healthy"
 		_ = s.repo.UpdateStatus(dctx, d.ID, "healthy", &h, &now)
@@ -397,13 +414,15 @@ func (s *Service) Rollback(ctx context.Context, userID, deploymentID string) err
 		return errors.New("not_found")
 	}
 
-	if s.rollback == nil {
-		return errors.New("rollback_not_configured")
+	if !s.deployMock {
+		if s.rollback == nil {
+			return errors.New("rollback_not_configured")
+		}
+		if err := s.rollback.Execute(ctx); err != nil {
+			return err
+		}
 	}
 
-	if err := s.rollback.Execute(ctx); err != nil {
-		return err
-	}
 	if err := s.recordRollback(ctx, d, "manual rollback requested", false); err != nil {
 		return err
 	}
@@ -449,11 +468,13 @@ func (m monitoredRollback) Trigger(ctx context.Context, reason string) error {
 	health := "degraded"
 	now := time.Now()
 	_ = m.svc.repo.UpdateStatus(ctx, target.ID, "degraded", &health, &now)
-	if m.svc.rollback == nil {
-		return errors.New("rollback_not_configured")
-	}
-	if err := m.svc.rollback.Execute(ctx); err != nil {
-		return err
+	if !m.svc.deployMock {
+		if m.svc.rollback == nil {
+			return errors.New("rollback_not_configured")
+		}
+		if err := m.svc.rollback.Execute(ctx); err != nil {
+			return err
+		}
 	}
 	return m.svc.recordRollback(ctx, target, reason, true)
 }
@@ -465,7 +486,10 @@ func (s *Service) recordRollback(ctx context.Context, target Deployment, reason 
 	}
 
 	health := "rollback_triggered"
-	_, err := s.repo.Create(ctx, CreateInput{
+	if s.deployMock {
+		health = "healthy"
+	}
+	d, err := s.repo.Create(ctx, CreateInput{
 		ProjectID:      target.ProjectID,
 		Status:         "rolled_back",
 		Version:        target.Version,
@@ -480,7 +504,14 @@ func (s *Service) recordRollback(ctx context.Context, target Deployment, reason 
 		RollbackReason: &reason,
 		AutoRollback:   auto,
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	if s.deployMock {
+		h := "healthy"
+		_ = s.repo.UpdateStatus(ctx, d.ID, "healthy", &h, &now)
+	}
+	return nil
 }
 
 func optionalString(v string) *string {

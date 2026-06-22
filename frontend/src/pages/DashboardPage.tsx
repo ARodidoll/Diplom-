@@ -50,6 +50,7 @@ export function DashboardPage() {
 
   const [analyzingProjectId, setAnalyzingProjectId] = useState<string|null>(null)
   const [deployingProjectId, setDeployingProjectId] = useState<string|null>(null)
+  const [rollingBackId, setRollingBackId] = useState<string|null>(null)
   const [analysisResultByProject, setAnalysisResultByProject] = useState<any>({})
 
   // Deploy Target Settings
@@ -280,6 +281,20 @@ export function DashboardPage() {
     }
   }
 
+  const rollbackDeployment = async (deploymentId: string) => {
+    if (!deploymentId) return
+    setRollingBackId(deploymentId)
+    try {
+      await api.post(`/api/deployments/${deploymentId}/rollback`)
+      fetchProjectDetailsBackground(activeProject!.id)
+    } catch (e: any) {
+      console.error(e)
+      alert('Rollback failed: ' + (e?.response?.data?.details || e?.response?.data?.error || 'unknown error'))
+    } finally {
+      setRollingBackId(null)
+    }
+  }
+
   const saveSettings = async () => {
     if (!activeProject) return
     setSavingSettings(true)
@@ -433,9 +448,15 @@ export function DashboardPage() {
                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path></svg>
                          {deployingProjectId === activeProject.id ? 'Deploying...' : 'Deploy'}
                       </button>
-                      <button className="btn" style={{backgroundColor: 'var(--surface-muted)', color: 'var(--text-primary)', border: '1px solid var(--surface-muted-border)', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', fontWeight: 500, borderRadius: 8}}>
+                      <button
+                        className="btn"
+                        onClick={() => { const id = deps[0]?.id; if (id) void rollbackDeployment(id) }}
+                        disabled={!deps[0]?.id || deps.length < 2 || rollingBackId === deps[0]?.id}
+                        title={deps.length < 2 ? 'Need at least 2 deployments to rollback' : 'Rollback to previous deployment'}
+                        style={{backgroundColor: 'var(--surface-muted)', color: 'var(--text-primary)', border: '1px solid var(--surface-muted-border)', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', fontWeight: 500, borderRadius: 8, opacity: (!deps[0]?.id || deps.length < 2) ? 0.5 : 1, cursor: (!deps[0]?.id || deps.length < 2) ? 'not-allowed' : 'pointer'}}
+                      >
                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-                         Rollback
+                         {rollingBackId === deps[0]?.id ? 'Rolling back...' : 'Rollback'}
                       </button>
                     </div>
                   </div>

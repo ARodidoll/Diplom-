@@ -67,19 +67,45 @@ func (h *Handler) GetProjectLogs(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"logs": "", "note": "namespace is unknown"})
 		return
 	}
-	if strings.EqualFold(strings.TrimSpace(*latest.Namespace), "remote") {
+	ns := strings.TrimSpace(*latest.Namespace)
+
+	if strings.EqualFold(ns, "remote") {
+		// Remote SSH path: only attempt if credentials are actually present.
+		if p.RemoteHost == nil || strings.TrimSpace(*p.RemoteHost) == "" ||
+			p.RemoteUser == nil || strings.TrimSpace(*p.RemoteUser) == "" {
+			c.JSON(http.StatusOK, gin.H{
+				"logs": "",
+				"note": "remote deployment credentials are not configured; " +
+					"configure remote_ssh target in project settings to enable live logs",
+			})
+			return
+		}
 		logs, err := h.fetchRemoteDockerLogs(c.Request.Context(), p, 200)
 		if err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": "logs_fetch_failed", "details": err.Error()})
+			// Treat all remote-log errors as soft: never break the UI polling.
+			c.JSON(http.StatusOK, gin.H{"logs": "", "note": "remote logs unavailable: " + err.Error()})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"logs": logs, "note": "remote logs via docker logs"})
 		return
 	}
 
-	logs, err := fetchLogs(c.Request.Context(), *latest.Namespace, sanitizeForK8s(p.RepoName), 200)
+	// Local docker fallback: try "docker logs <container>" before kubectl.
+	if localLogs, err := fetchLocalDockerLogs(c.Request.Context(), p.ID, 200); err == nil && strings.TrimSpace(localLogs) != "" {
+		c.JSON(http.StatusOK, gin.H{"logs": localLogs, "note": "local docker logs"})
+		return
+	}
+
+	// Try kubectl (available when a real K8s cluster is configured).
+	logs, err := fetchLogs(c.Request.Context(), ns, sanitizeForK8s(p.RepoName), 200)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "logs_fetch_failed", "details": err.Error()})
+		// Logs are non-critical — always return 200 so the frontend poller
+		// does not show a stream of errors to the user.
+		note := "Логи недоступны: приложение запущено в режиме симуляции (kubectl не настроен)"
+		if !isKubectlUnavailable(err) {
+			note = "Логи временно недоступны"
+		}
+		c.JSON(http.StatusOK, gin.H{"logs": "", "note": note})
 		return
 	}
 
@@ -343,4 +369,33 @@ func runRemoteCommand(ctx context.Context, client *ssh.Client, sudoPassword, com
 
 func shellQuote(v string) string {
 	return "'" + strings.ReplaceAll(v, "'", "'\"'\"'") + "'"
+}
+
+// isKubectlUnavailable returns true when the error is caused by kubectl binary
+// not being present on the PATH (common in plain Docker Compose setups).
+func isKubectlUnavailable(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "executable file not found") ||
+		strings.Contains(msg, "exec: \"kubectl\"") ||
+		strings.Contains(msg, "no such file or directory") ||
+		strings.Contains(msg, "kubectl: not found")
+}
+
+// fetchLocalDockerLogs tries to read logs from a locally running Docker
+// container named after the project ID (pattern used by the local deploy path).
+func fetchLocalDockerLogs(ctx context.Context, projectID string, tail int) (string, error) {
+	if tail <= 0 {
+		tail = 200
+	}
+	containerName := "app-" + strings.ToLower(strings.ReplaceAll(projectID, "-", ""))
+	cctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(cctx, "docker", "logs", "--tail", strconv.Itoa(tail), containerName).CombinedOutput()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
 }
